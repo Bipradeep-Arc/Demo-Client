@@ -1,0 +1,6 @@
+{
+  "name": "Shree Gopal Dental & Care Clinic",
+  "description": "Gentle, affordable family dental care near Station Road, Chinsurah. View clinic timings, treatment fees, Dr. Subhashis Roy's profile, location map, and book on WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
