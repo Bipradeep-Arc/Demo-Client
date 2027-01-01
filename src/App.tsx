@@ -28,7 +28,7 @@ import {
   getClinicStatus,
 } from './utils/clinic';
 
-const HERO_IMAGE = '/src/assets/images/hero_dental_clinic_1798816244923.jpg';
+const HERO_IMAGE = '/src/assets/images/hero_empty_clinic_room_1798817929615.jpg';
 const DOCTOR_IMAGE = '/src/assets/images/doctor_subhashis_roy_1798816244900.jpg';
 const STERILE_IMAGE = '/src/assets/images/sterilized_care_room_1798816245975.jpg';
 
@@ -144,7 +144,7 @@ export default function App() {
                 <div className="h-full min-h-[260px] sm:min-h-[340px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200/80 bg-[#E5F2F4]">
                   <ClinicImage
                     src={HERO_IMAGE}
-                    alt="Bright and clean dental examination room at Shree Gopal Dental and Care Clinic with a dentist reassuring a young patient"
+                    alt="Clean and sunlit dental treatment room at Shree Gopal Dental and Care Clinic with a modern examination chair and soft teal accents"
                     className="w-full h-full object-cover object-center"
                     eager
                   />

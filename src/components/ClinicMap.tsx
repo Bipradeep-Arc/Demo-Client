@@ -10,7 +10,7 @@ import {
   useApiLoadingStatus,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import { ExternalLink, MapPin, Navigation } from 'lucide-react';
+import { ExternalLink, MapPin } from 'lucide-react';
 import { CLINIC_INFO, buildDirectionsUrl } from '../utils/clinic';
 
 interface LatLngPoint {
@@ -21,55 +21,67 @@ interface LatLngPoint {
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
 
 function EmbedMapFallback({ query }: { query: string }) {
-  const params = new URLSearchParams({
-    key: MAPS_API_KEY,
-    q: query,
-    zoom: '16',
-    solution_id: 'gmp_mcp_codeassist_v1_aistudio',
-  });
+  const [embedFailed, setEmbedFailed] = useState(false);
+
+  // If no API key is injected (e.g. in a shared preview without secrets),
+  // use the standard public Google Maps embed URL so a real map always renders.
+  const src = MAPS_API_KEY && !embedFailed
+    ? `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({
+        key: MAPS_API_KEY,
+        q: query,
+        zoom: '16',
+        solution_id: 'gmp_mcp_codeassist_v1_aistudio',
+      }).toString()}`
+    : `https://maps.google.com/maps?${new URLSearchParams({
+        q: query,
+        t: '',
+        z: '16',
+        ie: 'UTF8',
+        iwloc: '',
+        output: 'embed',
+      }).toString()}`;
 
   return (
     <iframe
-      title={`Map showing ${CLINIC_INFO.name}`}
-      className="w-full h-full border-0 block"
+      title={`Google Map showing ${CLINIC_INFO.name} near Station Road, Chinsurah`}
+      className="w-full h-full min-h-[360px] border-0 block"
       loading="lazy"
       referrerPolicy="strict-origin-when-cross-origin"
       allowFullScreen
-      src={`https://www.google.com/maps/embed/v1/place?${params.toString()}`}
+      onError={() => setEmbedFailed(true)}
+      src={src}
     />
   );
 }
 
-function StaticDirectionFallback() {
-  const directionsUrl = buildDirectionsUrl();
+function KeylessGoogleMapEmbed() {
+  const params = new URLSearchParams({
+    q: CLINIC_INFO.mapSearchQuery,
+    t: '',
+    z: '16',
+    ie: 'UTF8',
+    iwloc: '',
+    output: 'embed',
+  });
 
   return (
-    <div className="w-full h-full min-h-[320px] flex flex-col items-center justify-center bg-[#F2F8F9] p-8 text-center">
-      <div className="w-12 h-12 rounded-full bg-[#E5F2F4] flex items-center justify-center text-[#0D7A8A] mb-4">
-        <MapPin className="w-6 h-6" aria-hidden="true" />
-      </div>
-      <h3 className="font-display text-lg font-semibold text-[#0F2933] mb-1">
-        {CLINIC_INFO.addressLine}
-      </h3>
-      <p className="text-sm text-[#4A636D] mb-5">{CLINIC_INFO.cityLine}</p>
-      <a
-        href={directionsUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-lg bg-[#0D7A8A] hover:bg-[#095D6A] text-white text-sm font-semibold transition-colors whitespace-nowrap"
-      >
-        <Navigation className="w-4 h-4" aria-hidden="true" />
-        Open in Google Maps
-        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-      </a>
-    </div>
+    <iframe
+      title={`Google Map showing ${CLINIC_INFO.name} near Station Road, Chinsurah`}
+      className="w-full h-full min-h-[360px] border-0 block"
+      loading="lazy"
+      referrerPolicy="no-referrer-when-downgrade"
+      allowFullScreen
+      src={`https://maps.google.com/maps?${params.toString()}`}
+    />
   );
 }
 
 function InteractiveClinicMap({
   onPlacesFallback,
+  onKeyFailure,
 }: {
   onPlacesFallback: () => void;
+  onKeyFailure: () => void;
 }) {
   const status = useApiLoadingStatus();
   const placesLib = useMapsLibrary('places');
@@ -91,7 +103,7 @@ function InteractiveClinicMap({
   useEffect(() => {
     if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE) {
       window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-      triggerFallback();
+      onKeyFailure();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
@@ -244,20 +256,29 @@ function InteractiveClinicMap({
 
 export function ClinicMap() {
   const [useStaticFallback, setUseStaticFallback] = useState(false);
+  const [keyFailed, setKeyFailed] = useState(false);
+
+  const mode = !MAPS_API_KEY || keyFailed
+    ? 'public-embed'
+    : useStaticFallback
+      ? 'embed-fallback'
+      : 'sdk';
 
   return (
     <div
       data-testid="clinic-map"
+      data-map-mode={mode}
       className="w-full h-[360px] sm:h-[400px] lg:h-full lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200/90 bg-[#F2F8F9]"
     >
-      {!MAPS_API_KEY ? (
-        <StaticDirectionFallback />
+      {!MAPS_API_KEY || keyFailed ? (
+        <KeylessGoogleMapEmbed />
       ) : useStaticFallback ? (
         <EmbedMapFallback query={CLINIC_INFO.mapSearchQuery} />
       ) : (
         <APIProvider apiKey={MAPS_API_KEY} language="en" region="IN">
           <InteractiveClinicMap
             onPlacesFallback={() => setUseStaticFallback(true)}
+            onKeyFailure={() => setKeyFailed(true)}
           />
         </APIProvider>
       )}
